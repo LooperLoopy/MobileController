@@ -1,0 +1,23 @@
+# C# / .NET build outputs
+bin/
+obj/
+publish/
+build/
+
+# vscode
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Compiled installers and exe
+*.exe
+*.msi
+*.dll
+*.pdb
+
+# junk
+Thumbs.db
+Desktop.ini
