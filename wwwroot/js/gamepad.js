@@ -41,7 +41,7 @@ function setupJoystick(stickEl, onMove) {
     // Normalized output (-1 to 1)
     onMove({
       x: +(dx / maxTravel).toFixed(2),
-      y: +(dy / maxTravel).toFixed(2)
+      y: +(-dy / maxTravel).toFixed(2)
     });
   };
 
