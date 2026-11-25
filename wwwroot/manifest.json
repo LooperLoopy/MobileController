@@ -1,0 +1,7 @@
+{
+    "name": "Web Gamepad",
+    "short_name": "Gamepad",
+    "start_url": "/",
+    "display": "fullscreen",
+    "orientation": "landscape"
+}

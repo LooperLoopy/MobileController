@@ -21,14 +21,13 @@ namespace Core.Mapping
         DPadRight
     }
 
-    public interface IGamePad
+    public interface IGamePad : IDisposable
     {
         void SetButton(GamepadButton button, bool pressed);
         void SetLeftStick(float x, float y);
         void SetRightStick(float x, float y);
         void SetTriggers(float left, float right);
         void Update();
-        void Dispose();
     }
 
     public class XboxGamepad : IGamePad

@@ -9,7 +9,7 @@ namespace Core.Controller
         DualShock4
     }
 
-    public class vController
+    public class vController : IDisposable
     {
         private readonly ViGEmClient _client;
         private List<IGamePad> _vControllers = new();
@@ -47,6 +47,11 @@ namespace Core.Controller
             _vControllers.Remove(controller);
         }
 
+        public void Dispose()
+        {
+            DumpControllers();
+        }
+
         public void DumpControllers()
         {
             foreach (IGamePad controller in _vControllers)
@@ -54,6 +59,7 @@ namespace Core.Controller
                 controller.Dispose();
             }
             _vControllers.Clear();
+            _client.Dispose();
         }
 
     }

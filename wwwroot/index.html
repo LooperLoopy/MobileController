@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Gamepad</title>
+    <link rel="stylesheet" href="css/gamepad.css">
+    <link rel="manifest" href="manifest.json">
+    <script src="js/gamepad.js" defer></script>
+</head>
+<body>
+    <div id="status"> STATUS </div>
+    <div class="row">
+        <button class="button" data-btn="LeftBumper"> Left </button>
+        <div class="joystick" data-jst="L">
+            <div class="joystick-knob"></div>
+        </div>
+        <div class="button-pad">
+            <button class="button" data-btn="North"> Up </button>
+            <button class="button" data-btn="East"> Right </button>
+            <button class="button" data-btn="West"> Left </button>
+            <button class="button" data-btn="South"> Down </button>
+        </div>
+        <button class="button" data-btn="RightBumper"> Right </button>
+    </div>
+
+    <div class="row">
+        <div class="button-pad">
+            <button class="button" data-btn="DPadUp"> Up </button>
+            <button class="button" data-btn="DPadRight"> Right </button>
+            <button class="button" data-btn="DPadLeft"> Left </button>
+            <button class="button" data-btn="DPadDown"> Down </button>
+        </div>
+        <div class="joystick" data-jst="R">
+            <div class="joystick-knob"></div>
+        </div>
+    </div>
+</body>
+</html>
