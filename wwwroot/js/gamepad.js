@@ -24,12 +24,15 @@ const isFreePointer = (id) =>
 window.addEventListener("pointerdown", (e) => {
   activePointers.add(e.pointerId);
 
-  queueMicrotask(() => {
-    if (lockedPointers.has(e.pointerId)) return;
-    if (e.target.hasPointerCapture(e.pointerId)) {
-      e.target.releasePointerCapture(e.pointerId);
-    }
-  });
+
+
+  if (lockedPointers.has(e.pointerId) ||
+      e.target.closest(".trigger-holder", ".joystick")
+      ) return;
+
+  if (e.target.hasPointerCapture(e.pointerId)) {
+    e.target.releasePointerCapture(e.pointerId);
+  }
 });
 
 const remPointer = (e) => {

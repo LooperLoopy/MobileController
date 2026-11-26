@@ -98,7 +98,7 @@ body {
 }
 
 .button-pad {
-  height: min(80cqh, 20cqw);
+  height: min(100cqh, 20cqw);
   width: auto;
   aspect-ratio: 1;
   flex-shrink: 0;
@@ -106,7 +106,7 @@ body {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   grid-template-rows: repeat(2, 1fr);
-  gap: 5vmin;
+  gap: 2vmin;
   place-items: center;
 
   transform: rotate(45deg);

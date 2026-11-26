@@ -91,6 +91,8 @@ app.Map("/ws", async (HttpContext context, IHostApplicationLifetime lifetime) =>
                             gamepad.SetRightTrigger(normVal);
                             break;
                     }
+
+                    gamepad.Update();
                 }
             }
         }
