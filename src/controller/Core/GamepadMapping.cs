@@ -26,7 +26,8 @@ namespace Core.Mapping
         void SetButton(GamepadButton button, bool pressed);
         void SetLeftStick(float x, float y);
         void SetRightStick(float x, float y);
-        void SetTriggers(float left, float right);
+        void SetRightTrigger(float val);
+        void SetLeftTrigger(float val);
         void Update();
     }
 
@@ -77,10 +78,15 @@ namespace Core.Mapping
             _pad.SetAxisValue(Xbox360Axis.RightThumbY, ToAxis(y));
         }
 
-        public void SetTriggers(float left, float right)
+        public void SetLeftTrigger(float val)
         {
-            _pad.SetSliderValue(Xbox360Slider.LeftTrigger, (byte)(Math.Clamp(left, 0, 1f) * 255));
-            _pad.SetSliderValue(Xbox360Slider.RightTrigger, (byte)(Math.Clamp(right, 0, 1f) * 255));
+            _pad.SetSliderValue(Xbox360Slider.LeftTrigger, (byte)(Math.Clamp(val, 0, 1f) * 255));
+            
+        }
+
+        public void SetRightTrigger(float val)
+        {
+            _pad.SetSliderValue(Xbox360Slider.RightTrigger, (byte)(Math.Clamp(val, 0, 1f) * 255));
         }
 
         public void Update() => _pad.SubmitReport();
@@ -159,11 +165,17 @@ namespace Core.Mapping
             _pad.SetAxisValue(DualShock4Axis.RightThumbY, ToAxis(y));
         }
 
-        public void SetTriggers(float left, float right)
+        public void SetLeftTrigger(float val)
         {
-            _pad.SetSliderValue(DualShock4Slider.LeftTrigger, (byte)(Math.Clamp(left, 0, 1f) * 255));
-            _pad.SetSliderValue(DualShock4Slider.RightTrigger, (byte)(Math.Clamp(right, 0, 1f) * 255));
+            _pad.SetSliderValue(DualShock4Slider.LeftTrigger, (byte)(Math.Clamp(val, 0, 1f) * 255));
+            
         }
+
+        public void SetRightTrigger(float val)
+        {
+            _pad.SetSliderValue(DualShock4Slider.RightTrigger, (byte)(Math.Clamp(val, 0, 1f) * 255));
+        }
+
 
         public void Update() => _pad.SubmitReport();
         public void Dispose() => _pad.Disconnect();

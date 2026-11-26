@@ -1,8 +1,11 @@
 ﻿using System.Globalization;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 
 using Core.Controller;
+using Core.Mapping;
 
 var builder = WebApplication.CreateBuilder();
 builder.Services.AddSingleton<vController>();
@@ -35,32 +38,35 @@ app.Map("/ws", async (HttpContext context, IHostApplicationLifetime lifetime) =>
             string msg = Encoding.UTF8.GetString(buffer, 0, result.Count);
             var parts = msg.Split(':');
 
-            if (parts[0] == "B" && parts.Length == 3)
+            string input = parts[0];
+            string map = parts[1];
+
+            if (input == "B" && parts.Length == 3)
             {
                 bool pressed = parts[2] == "1";
-                switch (parts[1])
+                switch (map)
                 {
-                    case "North": gamepad.SetButton(Core.Mapping.GamepadButton.North, pressed); break;
-                    case "East": gamepad.SetButton(Core.Mapping.GamepadButton.East, pressed); break;
-                    case "South": gamepad.SetButton(Core.Mapping.GamepadButton.South, pressed); break;
-                    case "West": gamepad.SetButton(Core.Mapping.GamepadButton.West, pressed); break;
-                    case "LB": gamepad.SetButton(Core.Mapping.GamepadButton.LeftBumper, pressed); break;
-                    case "RB": gamepad.SetButton(Core.Mapping.GamepadButton.RightBumper, pressed); break;
-                    case "Select": gamepad.SetButton(Core.Mapping.GamepadButton.Select, pressed); break;
-                    case "Start": gamepad.SetButton(Core.Mapping.GamepadButton.Start, pressed); break;
-                    case "Up": gamepad.SetButton(Core.Mapping.GamepadButton.DPadUp, pressed); break;
-                    case "Down": gamepad.SetButton(Core.Mapping.GamepadButton.DPadDown, pressed); break;
-                    case "Left": gamepad.SetButton(Core.Mapping.GamepadButton.DPadLeft, pressed); break;
-                    case "Right": gamepad.SetButton(Core.Mapping.GamepadButton.DPadRight, pressed); break;
+                    case "North": gamepad.SetButton(GamepadButton.North, pressed); break;
+                    case "East": gamepad.SetButton(GamepadButton.East, pressed); break;
+                    case "South": gamepad.SetButton(GamepadButton.South, pressed); break;
+                    case "West": gamepad.SetButton(GamepadButton.West, pressed); break;
+                    case "LB": gamepad.SetButton(GamepadButton.LeftBumper, pressed); break;
+                    case "RB": gamepad.SetButton(GamepadButton.RightBumper, pressed); break;
+                    case "Select": gamepad.SetButton(GamepadButton.Select, pressed); break;
+                    case "Start": gamepad.SetButton(GamepadButton.Start, pressed); break;
+                    case "Up": gamepad.SetButton(GamepadButton.DPadUp, pressed); break;
+                    case "Down": gamepad.SetButton(GamepadButton.DPadDown, pressed); break;
+                    case "Left": gamepad.SetButton(GamepadButton.DPadLeft, pressed); break;
+                    case "Right": gamepad.SetButton(GamepadButton.DPadRight, pressed); break;
                 }
 
                 gamepad.Update();
             } 
-            else if (parts[0] == "J" && parts.Length == 4)
+            else if (input == "J" && parts.Length == 4)
             {
                 if(float.TryParse(parts[2], CultureInfo.InvariantCulture, out float normX) && float.TryParse(parts[3], CultureInfo.InvariantCulture, out float normY))
                 {
-                    switch (parts[1])
+                    switch (map)
                     {
                         case "L":
                             gamepad.SetLeftStick(normX, normY);
@@ -72,6 +78,20 @@ app.Map("/ws", async (HttpContext context, IHostApplicationLifetime lifetime) =>
 
                     gamepad.Update();
                 }
+            } else if (input == "T")
+            {
+                if(float.TryParse(parts[2], CultureInfo.InvariantCulture, out float normVal))
+                {
+                    switch (map)
+                    {
+                        case "L":
+                            gamepad.SetLeftTrigger(normVal);
+                            break;
+                        case "R":
+                            gamepad.SetRightTrigger(normVal);
+                            break;
+                    }
+                }
             }
         }
     } catch (OperationCanceledException)
@@ -80,5 +100,15 @@ app.Map("/ws", async (HttpContext context, IHostApplicationLifetime lifetime) =>
     }
     
 });
+
+string localIp = NetworkInterface.GetAllNetworkInterfaces()
+    .Where(ni => ni.OperationalStatus == OperationalStatus.Up 
+              && ni.NetworkInterfaceType != NetworkInterfaceType.Loopback
+              && ni.GetIPProperties().GatewayAddresses.Any())
+    .SelectMany(ni => ni.GetIPProperties().UnicastAddresses)
+    .FirstOrDefault(ip => ip.Address.AddressFamily == AddressFamily.InterNetwork)
+    ?.Address.ToString() ?? "Not found";
+
+Console.WriteLine($"Local IP: {localIp}");
 
 app.Run("http://0.0.0");
