@@ -18,16 +18,28 @@ const send = (msg) => {
 const activePointers = new Set();
 const lockedPointers = new Set();
 
+const releasers = []; 
+
+const releaseAll = () => {
+  releasers.forEach(fn => fn());
+  activePointers.clear();
+  lockedPointers.clear();
+};
+
+window.addEventListener('blur', releaseAll);
+window.addEventListener('pagehide', releaseAll);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseAll();
+});
+
 const isFreePointer = (id) =>
   !lockedPointers.has(id);
 
 window.addEventListener("pointerdown", (e) => {
   activePointers.add(e.pointerId);
 
-
-
   if (lockedPointers.has(e.pointerId) ||
-      e.target.closest(".trigger-holder", ".joystick")
+      e.target.closest(".trigger-holder, .joystick")
       ) return;
 
   if (e.target.hasPointerCapture(e.pointerId)) {
@@ -65,8 +77,20 @@ function setupTrigger(triggerEl, onHeld) {
       onHeld({y: (y / maxTravel).toFixed(2)});
     }
 
+    const release = () => {
+      if (activePointerId !== null) lockedPointers.delete(activePointerId);
+      activePointerId = null;
+      trigger.style.transition = 'height 0.12s ease-out';
+      trigger.style.height = '100%';
+      onHeld({ y: 0 });
+    };
+    releasers.push(release);
+
     triggerEl.addEventListener('pointerdown', (e) => {
-      if (activePointerId !== null) return;
+      if (activePointerId !== null) {
+        if (triggerEl.hasPointerCapture(activePointerId)) return;
+        release();
+      }
       lockedPointers.add(e.pointerId);
       activePointerId = e.pointerId;
       triggerEl.setPointerCapture(e.pointerId);
@@ -81,14 +105,12 @@ function setupTrigger(triggerEl, onHeld) {
 
     const reset = (e) => {
       if (e.pointerId !== activePointerId) return;
-      activePointerId = null;
-      trigger.style.transition = 'height 0.12s ease-out';
-      trigger.style.height = '100%';
-      onHeld({y: 0});
+      release();
     };
 
     triggerEl.addEventListener('pointerup', reset);
     triggerEl.addEventListener('pointercancel', reset);
+    triggerEl.addEventListener('lostpointercapture', reset);
 }
 
 document.querySelectorAll('.trigger-holder').forEach(tr => {
@@ -129,8 +151,20 @@ function setupJoystick(stickEl, onMove) {
     });
   };
 
+  const release = () => {
+    if (activePointerId !== null) lockedPointers.delete(activePointerId);
+    activePointerId = null;
+    knob.style.transition = 'transform 0.12s ease-out';
+    knob.style.transform = 'translate(0px, 0px)';
+    onMove({ x: 0, y: 0 });
+  };
+  releasers.push(release);
+
   stickEl.addEventListener('pointerdown', (e) => {
-    if (activePointerId !== null) return;
+    if (activePointerId !== null) {
+      if (stickEl.hasPointerCapture(activePointerId)) return;
+      release();
+    }
     lockedPointers.add(e.pointerId);
     activePointerId = e.pointerId;
     stickEl.setPointerCapture(e.pointerId);
@@ -145,14 +179,12 @@ function setupJoystick(stickEl, onMove) {
 
   const reset = (e) => {
     if (e.pointerId !== activePointerId) return;
-    activePointerId = null;
-    knob.style.transition = 'transform 0.12s ease-out';
-    knob.style.transform = 'translate(0px, 0px)';
-    onMove({ x: 0, y: 0 });
+    release();
   };
 
   stickEl.addEventListener('pointerup', reset);
   stickEl.addEventListener('pointercancel', reset);
+  stickEl.addEventListener('lostpointercapture', reset);
 }
 
 document.querySelectorAll('.joystick').forEach(jst => {
@@ -188,6 +220,13 @@ document.querySelectorAll('.button').forEach(btn => {
 
         send(`B:${code}:0`);
     }
+
+    releasers.push(() => {
+      if (!btn.classList.contains('active')) return;
+      holders.clear();
+      btn.classList.remove('active');
+      send(`B:${code}:0`);
+    });
 
     btn.addEventListener('pointerdown', press);
     btn.addEventListener('pointerenter', onEnter);
