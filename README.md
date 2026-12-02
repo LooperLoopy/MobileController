@@ -4,10 +4,12 @@ Turn any phone, tablet, or other device into a game controller for your PC, righ
 
 This program runs a small web server on your local network. Open its address on any device (a mobile device works best), and the page becomes a virtual gamepad. Button presses and stick movements are sent to the computer running the server, which presents them to games as a real controller.
 
+This project is unfinished and may be buggy! Still working on it!
+
 ## Requirements
 
 - **Windows** PC (ViGEm is Windows-only)
-- [.NET SDK](https://dotnet.microsoft.com/download) (version matching the project's target framework)
+- [.NET SDK](https://dotnet.microsoft.com/download)
 - [ViGEmBus driver](https://github.com/nefarius/ViGEmBus/releases) installed on the PC
 - The PC and the controlling device on the **same local network**
 
