@@ -34,6 +34,7 @@ namespace Core.Mapping
     public class XboxGamepad : IGamePad
     {
         private readonly IXbox360Controller _pad;
+        private bool _disposed;
 
         public XboxGamepad(ViGEmClient client)
         {
@@ -80,23 +81,31 @@ namespace Core.Mapping
 
         public void SetLeftTrigger(float val)
         {
-            _pad.SetSliderValue(Xbox360Slider.LeftTrigger, (byte)(Math.Clamp(val, 0, 1f) * 255));
-            
+            _pad.SetSliderValue(Xbox360Slider.LeftTrigger, (byte)(Math.Clamp(val, 0f, 1f) * 255));
         }
 
         public void SetRightTrigger(float val)
         {
-            _pad.SetSliderValue(Xbox360Slider.RightTrigger, (byte)(Math.Clamp(val, 0, 1f) * 255));
+            _pad.SetSliderValue(Xbox360Slider.RightTrigger, (byte)(Math.Clamp(val, 0f, 1f) * 255));
         }
 
         public void Update() => _pad.SubmitReport();
-        public void Dispose() => _pad.Disconnect();
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+
+            _pad.Disconnect();
+            (_pad as IDisposable)?.Dispose();
+        }
     }
 
     public class DualShockGamepad : IGamePad
     {
         private readonly IDualShock4Controller _pad;
         private bool _up, _down, _left, _right;
+        private bool _disposed;
 
         public DualShockGamepad(ViGEmClient client)
         {
@@ -109,7 +118,7 @@ namespace Core.Mapping
         {
             if (button is GamepadButton.DPadUp or GamepadButton.DPadDown or GamepadButton.DPadLeft or GamepadButton.DPadRight)
             {
-                UpdateDPAd(button, pressed);
+                UpdateDPad(button, pressed);
                 return;
             }
 
@@ -128,7 +137,7 @@ namespace Core.Mapping
             _pad.SetButtonState(mapped, pressed);
         }
 
-        private void UpdateDPAd(GamepadButton dir, bool pressed)
+        private void UpdateDPad(GamepadButton dir, bool pressed)
         {
             if (dir == GamepadButton.DPadUp) _up = pressed;
             if (dir == GamepadButton.DPadDown) _down = pressed;
@@ -153,31 +162,39 @@ namespace Core.Mapping
         private static byte ToAxis(float value) =>
             (byte)Math.Round((Math.Clamp(value, -1f, 1f) + 1f) * 127.5f);
 
+        private static byte ToAxisY(float value) => ToAxis(-value);
+
         public void SetLeftStick(float x, float y)
         {
             _pad.SetAxisValue(DualShock4Axis.LeftThumbX, ToAxis(x));
-            _pad.SetAxisValue(DualShock4Axis.LeftThumbY, ToAxis(y));
+            _pad.SetAxisValue(DualShock4Axis.LeftThumbY, ToAxisY(y));
         }
 
         public void SetRightStick(float x, float y)
         {
             _pad.SetAxisValue(DualShock4Axis.RightThumbX, ToAxis(x));
-            _pad.SetAxisValue(DualShock4Axis.RightThumbY, ToAxis(y));
+            _pad.SetAxisValue(DualShock4Axis.RightThumbY, ToAxisY(y));
         }
 
         public void SetLeftTrigger(float val)
         {
-            _pad.SetSliderValue(DualShock4Slider.LeftTrigger, (byte)(Math.Clamp(val, 0, 1f) * 255));
-            
+            _pad.SetSliderValue(DualShock4Slider.LeftTrigger, (byte)(Math.Clamp(val, 0f, 1f) * 255));
         }
 
         public void SetRightTrigger(float val)
         {
-            _pad.SetSliderValue(DualShock4Slider.RightTrigger, (byte)(Math.Clamp(val, 0, 1f) * 255));
+            _pad.SetSliderValue(DualShock4Slider.RightTrigger, (byte)(Math.Clamp(val, 0f, 1f) * 255));
         }
 
-
         public void Update() => _pad.SubmitReport();
-        public void Dispose() => _pad.Disconnect();
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+
+            _pad.Disconnect();
+            (_pad as IDisposable)?.Dispose();
+        }
     }
 }

@@ -12,39 +12,52 @@ namespace Core.Controller
     public class vController : IDisposable
     {
         private readonly ViGEmClient _client;
-        private List<IGamePad> _vControllers = new();
+        private readonly List<IGamePad> _vControllers = new();
+        private readonly object _lock = new();
+        private bool _disposed;
+
         public vController()
         {
-            _client = new ViGEmClient();
+            try
+            {
+                _client = new ViGEmClient();
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException(
+                    "Could not connect to the ViGEmBus driver. " +
+                    "Make sure it is installed (https://github.com/nefarius/ViGEmBus/releases) " +
+                    "and restart your PC if you just installed it.", ex);
+            }
         }
 
         public IGamePad CreateController(vConType conType)
         {
-            IGamePad newController;
-
-            switch (conType)
+            lock (_lock)
             {
-                case vConType.Xbox360:
-                    newController = new XboxGamepad(_client);
-                    break;
-                case vConType.DualShock4:
-                    newController = new DualShockGamepad(_client);
-                    break;
-                default:
+                ObjectDisposedException.ThrowIf(_disposed, this);
+
+                IGamePad newController = conType switch
+                {
+                    vConType.DualShock4 => new DualShockGamepad(_client),
                     // default to xbox
-                    newController = new XboxGamepad(_client);
-                    break;
+                    _ => new XboxGamepad(_client)
+                };
+
+                _vControllers.Add(newController);
+                return newController;
             }
-
-            _vControllers.Add(newController);
-
-            return newController;
         }
 
         public void DisconnectController(IGamePad controller)
         {
-            controller.Dispose();
-            _vControllers.Remove(controller);
+            lock (_lock)
+            {
+                if (_vControllers.Remove(controller))
+                {
+                    controller.Dispose();
+                }
+            }
         }
 
         public void Dispose()
@@ -54,13 +67,25 @@ namespace Core.Controller
 
         public void DumpControllers()
         {
-            foreach (IGamePad controller in _vControllers)
+            lock (_lock)
             {
-                controller.Dispose();
-            }
-            _vControllers.Clear();
-            _client.Dispose();
-        }
+                if (_disposed) return;
+                _disposed = true;
 
+                foreach (IGamePad controller in _vControllers)
+                {
+                    try
+                    {
+                        controller.Dispose();
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                _vControllers.Clear();
+                _client.Dispose();
+            }
+        }
     }
 }
