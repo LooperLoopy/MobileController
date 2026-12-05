@@ -1,0 +1,40 @@
+{
+  "Buttons": {
+    "North": "North",
+    "East": "East",
+    "South": "South",
+    "West": "West",
+    "LB": "LeftBumper",
+    "RB": "RightBumper",
+    "Select": "Select",
+    "Start": "Start",
+    "Up": "DPadUp",
+    "Down": "DPadDown",
+    "Left": "DPadLeft",
+    "Right": "DPadRight"
+  },
+  "Joysticks": {
+    "L": {
+      "target": "Left",
+      "sensitivity": 1.0,
+      "invertX": false,
+      "invertY": false
+    },
+    "R": {
+      "target": "Right",
+      "sensitivity": 1.0,
+      "invertX": false,
+      "invertY": false
+    }
+  },
+  "Triggers": {
+    "L": {
+      "target": "Left",
+      "sensitivity": 1.0
+    },
+    "R": {
+      "target": "Right",
+      "sensitivity": 1.0
+    }
+  }
+}

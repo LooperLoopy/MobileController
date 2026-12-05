@@ -8,6 +8,7 @@ using Core.Mapping;
 
 var builder = WebApplication.CreateBuilder();
 builder.Services.AddSingleton<vController>();
+
 var app = builder.Build();
 app.UseWebSockets();
 app.UseDefaultFiles();
@@ -15,6 +16,8 @@ app.UseStaticFiles();
 
 var controller = app.Services.GetRequiredService<vController>();
 var gamepad = controller.CreateController(vConType.Xbox360);
+
+VirtualMapper.LoadConfig();
 
 app.Map("/ws", async (HttpContext context, IHostApplicationLifetime lifetime) =>
 {
@@ -45,6 +48,7 @@ app.Map("/ws", async (HttpContext context, IHostApplicationLifetime lifetime) =>
     
 });
 
+// temporary
 string localIp = NetworkInterface.GetAllNetworkInterfaces()
     .Where(ni => ni.OperationalStatus == OperationalStatus.Up 
               && ni.NetworkInterfaceType != NetworkInterfaceType.Loopback
