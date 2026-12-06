@@ -15,7 +15,7 @@ namespace Core.Mapping
     public class JoystickConfig
     {
         public string Target {get; set;} = "Left";
-        public double Sensitivity {get; set;} = 1;
+        public float Sensitivity {get; set;} = 1f;
         public bool InvertX {get; set;} = false;
         public bool InvertY {get; set;} = false;
     }
@@ -23,7 +23,7 @@ namespace Core.Mapping
     public class TriggerConfig
     {
         public string Target {get; set;} = "Left";
-        public double Sensitivity {get; set;} = 1;
+        public float Sensitivity {get; set;} = 1f;
     }
 
     public class VirtualMapper
@@ -70,6 +70,12 @@ namespace Core.Mapping
                 {
                     string target = config.Joysticks[map].Target;
 
+                    normX = Math.Clamp(normX * config.Joysticks[map].Sensitivity, 0, 1);
+                    normY = Math.Clamp(normY * config.Joysticks[map].Sensitivity, 0, 1);
+
+                    if (config.Joysticks[map].InvertX) {normX = -normX;}
+                    if (config.Joysticks[map].InvertY) {normY = -normY;}
+
                     switch (target)
                     {
                         case "Left":
@@ -88,6 +94,8 @@ namespace Core.Mapping
                 if(float.TryParse(parts[2], CultureInfo.InvariantCulture, out float normVal))
                 {
                     string target = config.Triggers[map].Target;
+                    
+                    normVal = Math.Clamp(normVal * config.Triggers[map].Sensitivity, 0, 1);
 
                     switch (target)
                     {
