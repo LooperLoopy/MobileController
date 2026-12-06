@@ -1,4 +1,19 @@
-const ws = new WebSocket(`ws://${location.host}/ws`)
+function getDeviceId() {
+  let id = localStorage.getItem("device_ws_id");
+  if (!id) {
+    id = (typeof crypto !== "undefined" && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+    localStorage.setItem("device_ws_id", id);
+  }
+  return id;
+}
+
+const conType = document.body.dataset.conType; 
+
+const deviceId = getDeviceId();
+
+const ws = new WebSocket(`ws://${location.host}/ws/${deviceId}?conType=${conType}`)
 const statusEl = document.getElementById('status');
 
 ws.onopen = () => {

@@ -1,4 +1,5 @@
-﻿using System.Net.NetworkInformation;
+﻿using System.Collections.Concurrent;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
@@ -14,12 +15,13 @@ app.UseWebSockets();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-var controller = app.Services.GetRequiredService<vController>();
-var gamepad = controller.CreateController(vConType.Xbox360);
+var controllerManager = app.Services.GetRequiredService<vController>();
 
 VirtualMapper.LoadConfig();
 
-app.Map("/ws", async (HttpContext context, IHostApplicationLifetime lifetime) =>
+var connections = new ConcurrentDictionary<string, ControllerConnection>();
+
+app.Map("/ws/{id}", async (string id, string? conType, HttpContext context, IHostApplicationLifetime lifetime) =>
 {
     if (!context.WebSockets.IsWebSocketRequest)
     {
@@ -27,8 +29,27 @@ app.Map("/ws", async (HttpContext context, IHostApplicationLifetime lifetime) =>
         return;
     }
 
+    vConType type;
+
+    if (Enum.TryParse(conType, ignoreCase: true, out vConType c))
+    {
+        type = c;
+    } 
+    else
+    {
+        context.Response.StatusCode = 400;
+        await context.Response.WriteAsync($"Invalid controller type: '{conType}'.");
+        return;
+    }
+
     using var ws = await context.WebSockets.AcceptWebSocketAsync();
+    var connectionId = Guid.NewGuid().ToString();
     var buffer = new byte[1024];
+
+    var gamepad = controllerManager.CreateController(type);
+
+    var client = new ControllerConnection(ws, id, gamepad);
+    connections.TryAdd(connectionId, client);
 
     try
     {
@@ -41,11 +62,12 @@ app.Map("/ws", async (HttpContext context, IHostApplicationLifetime lifetime) =>
 
             VirtualMapper.InputToGamepad(msg, gamepad);
         }
-    } catch (OperationCanceledException)
+    } catch (OperationCanceledException){}
+    finally
     {
-        
+        controllerManager.DisconnectController(connections[connectionId].gamepad);
+        connections.TryRemove(connectionId, out _);
     }
-    
 });
 
 // temporary
@@ -60,3 +82,5 @@ string localIp = NetworkInterface.GetAllNetworkInterfaces()
 Console.WriteLine($"Local IP: {localIp}");
 
 app.Run("http://0.0.0");
+
+record ControllerConnection(WebSocket socket, string id, IGamePad gamepad);
