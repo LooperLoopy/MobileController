@@ -6,6 +6,7 @@ using System.Text;
 
 using Core.Controller;
 using Core.Mapping;
+using App.Config;
 
 var builder = WebApplication.CreateBuilder();
 builder.Services.AddSingleton<vController>();
@@ -18,6 +19,7 @@ app.UseStaticFiles();
 var controllerManager = app.Services.GetRequiredService<vController>();
 
 VirtualMapper.LoadConfig();
+AppConfig.LoadConfig();
 
 var connections = new ConcurrentDictionary<string, ControllerConnection>();
 
@@ -25,20 +27,30 @@ app.Map("/ws/{id}", async (string id, string? conType, HttpContext context, IHos
 {
     if (!context.WebSockets.IsWebSocketRequest)
     {
-        context.Response.StatusCode = 400;
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
         return;
     }
 
-    vConType type;
+    // Forces the connection to be local!
+    var remoteIp = context.Connection.RemoteIpAddress;
+    if (remoteIp is null || !IsPrivateLanOrLoopback(remoteIp))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
 
-    if (Enum.TryParse(conType, ignoreCase: true, out vConType c))
+    if (string.IsNullOrWhiteSpace(conType) ||
+        !Enum.TryParse<vConType>(conType, ignoreCase: true, out var type) ||
+        !Enum.IsDefined(type))
     {
-        type = c;
-    } 
-    else
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        await context.Response.WriteAsync("Invalid controller type.");
+        return;
+    }
+
+    if (connections.Count >= AppConfig.MaxConnections)
     {
-        context.Response.StatusCode = 400;
-        await context.Response.WriteAsync($"Invalid controller type: '{conType}'.");
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         return;
     }
 
@@ -56,19 +68,44 @@ app.Map("/ws/{id}", async (string id, string? conType, HttpContext context, IHos
         while (ws.State == WebSocketState.Open && !lifetime.ApplicationStopping.IsCancellationRequested)
         {
             var result = await ws.ReceiveAsync(buffer, lifetime.ApplicationStopping);
-            if (result.MessageType == WebSocketMessageType.Close) break;
+            if (result.MessageType == WebSocketMessageType.Close)
+            {
+                await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closing", CancellationToken.None);
+                break;
+            }
+            if (result.MessageType != WebSocketMessageType.Text || !result.EndOfMessage)
+            {
+                await ws.CloseAsync(WebSocketCloseStatus.MessageTooBig, "Invalid or oversized frame", CancellationToken.None);
+                break;
+            }
 
             string msg = Encoding.UTF8.GetString(buffer, 0, result.Count);
 
             VirtualMapper.InputToGamepad(msg, gamepad);
         }
-    } catch (OperationCanceledException){}
+    } 
+    catch (OperationCanceledException){}
+    catch (WebSocketException){}
     finally
     {
-        controllerManager.DisconnectController(connections[connectionId].gamepad);
-        connections.TryRemove(connectionId, out _);
+        if (connections.TryRemove(connectionId, out var removed))
+        {
+            controllerManager.DisconnectController(removed.gamepad);
+        }
     }
 });
+
+static bool IsPrivateLanOrLoopback(System.Net.IPAddress ip)
+{
+    if (System.Net.IPAddress.IsLoopback(ip)) return true;
+    if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+    if (ip.AddressFamily != AddressFamily.InterNetwork) return false;
+
+    byte[] bytes = ip.GetAddressBytes();
+    return bytes[0] == 10 ||
+           (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
+           (bytes[0] == 192 && bytes[1] == 168);
+}
 
 // temporary
 string localIp = NetworkInterface.GetAllNetworkInterfaces()
@@ -81,6 +118,6 @@ string localIp = NetworkInterface.GetAllNetworkInterfaces()
 
 Console.WriteLine($"Local IP: {localIp}");
 
-app.Run("http://0.0.0");
+app.Run($"http://{AppConfig.Host}:{AppConfig.Port}");
 
 record ControllerConnection(WebSocket socket, string id, IGamePad gamepad);
